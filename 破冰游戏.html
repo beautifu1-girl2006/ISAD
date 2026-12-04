@@ -613,6 +613,15 @@ function submitUserGuess(){
     updateRangeUi();
 }
 
+    function setStudentStatus(index, status){
+    const s = studentData[index];
+    if(!s) return;
+    s.status = (s.status === status) ? "" : status;  // 再点一次取消
+    syncStudentRow(index);
+    updateAttendanceStats();
+    addLog(`📌考勤标记：${s.name} → 正常/请假/缺勤`);
+}
+
 //点击“重置全部游戏”：先弹窗设置报数范围
 function resetGame(){
     document.getElementById("rangeLowInput").value = rangeLow;
