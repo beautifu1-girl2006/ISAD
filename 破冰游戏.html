@@ -14,6 +14,7 @@
         .card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 10px #00000012;}
         .card h2{color:#2c4b80;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:16px;font-size:20px;}
         .info-line{margin:10px 0;font-size:17px;}
+        .range-chip{background:#e8f0fe;color:#2c4b80;border-radius:6px;padding:2px 10px;font-weight:bold;font-size:19px;}
         .btn-group{margin:16px 0;display:flex;gap:10px;flex-wrap:wrap;}
         button{padding:10px 18px;border:none;border-radius:8px;font-size:16px;cursor:pointer;transition:0.2s;}
         .btn-sm{background:#2b5797;color:white;}
@@ -21,14 +22,24 @@
         .btn-danger{background:#c23531;color:white;}
         .btn-feature{background:transparent;color:#2c4b80;border:2px solid #cbd5e1;padding:14px 20px;font-size:20px;display:inline-flex;align-items:center;gap:12px;}
         button:hover{opacity:0.85}
-        .log{min-height:44px;background:#f8fafc;padding:10px 14px;border-radius:8px;font-size:16px;white-space:pre-line;line-height:1.6;overflow:hidden;}
+        .log-title{font-size:19px;font-weight:bold;color:#2c4b80;margin-top:14px;margin-bottom:6px;}
+        .log{min-height:80px;max-height:340px;overflow-y:auto;background:#f8fafc;padding:12px 16px;border-radius:8px;font-size:22px;white-space:pre-line;line-height:1.8;}
         .question-box{background:#fff3cd;border:1px solid #ffeeba;padding:18px;border-radius:10px;margin-top:15px;}
         .question-title{font-weight:bold;color:#856404;margin-bottom:8px;}
         .final-panel{grid-column:1/-1;background:#e8f0fe;padding:20px;border-radius:12px;margin-top:10px;display:none;}
         .group-item{margin:10px 0;font-size:18px;}
         .student-list{height:620px;overflow-y:auto;padding:10px;font-size:13px;}
-        .student-item{padding:4px 6px;border-bottom:1px solid #eee;}
-        .student-item.highlight{background:#ffefb3;}
+        .attendance-stats{font-size:14px;color:#2c4b80;background:#eef4ff;border-radius:6px;padding:6px 10px;margin-bottom:8px;font-weight:bold;}
+        .student-item{padding:5px 6px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;transition:background .15s;}
+        .student-item .stu-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .stu-btns{display:flex;gap:4px;flex-shrink:0;}
+        .stu-btn{font-size:12px;padding:2px 7px;border-radius:5px;border:1px solid #d8dee9;background:#fff;color:#666;line-height:1.5;cursor:pointer;}
+        .stu-btn:hover{opacity:.8;}
+        .stu-btn.active-leave{background:#fff3cd;border-color:#f0c36d;color:#856404;font-weight:bold;}
+        .stu-btn.active-absent{background:#fde8e8;border-color:#e6a2a2;color:#a12b28;font-weight:bold;}
+        .student-item.status-leave{background:#fffbe8;}
+        .student-item.status-absent{background:#f1f2f4;color:#999;}
+        .student-item.status-absent .stu-name{text-decoration:line-through;}
         .input-wrap{margin:12px 0;}
         input[type="text"]{padding:8px 10px;font-size:16px;width:260px;border:1px solid #ccc;border-radius:6px;}
         #userGuessInput{width:140px;}
@@ -38,8 +49,12 @@
         .modal-card h3{margin:0 0 10px;font-size:17px;}
         .modal-card .input-wrap{margin:8px 0;}
         .modal-card label{display:inline-block;width:90px;}
-        .student-item{cursor:pointer;}
         .student-item:hover{background:#eef6ff;}
+        .student-item.highlight{background:#ffefb3;}
+        .data-card{grid-column:1/-1;margin-top:10px;}
+        .save-status{font-size:14px;color:#2c4b80;background:#eef4ff;border-radius:6px;padding:8px 12px;margin-bottom:8px;}
+        .btn-export{background:#e8f0fe;color:#2c4b80;border:1px solid #b9cbe8;font-size:15px;}
+        .data-tip{font-size:13px;color:#888;margin-top:4px;line-height:1.7;}
     </style>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -50,7 +65,7 @@
         <ol style="padding-left:20px;">
             <li>按名单依次在设定的报数范围内报数；系统会自动判断大小并更新搜索区间；</li>
             <li>成功猜中后，系统自动随机抽取一道问题（亚瑟阿伦36问 / 普鲁斯特问卷）显示在问题预览区；也可选择大冒险选项；</li>
-            <li>猜中数字的同学真心话 / NEXT 可换题，但最多只能换2次</li>
+            <li>猜中数字的同学真心话 / NEXT 换题或选择大冒险，合计最多换 2 次</li>
         </ol>
     </div>
 
@@ -59,6 +74,7 @@
         <div class="card">
             <h2>🎮猜数字交互面板</h2>
             <div class="info-line">当前第 <span id="studentIndex">1</span> 位同学</div>
+            <div class="info-line">🎯 当前区间：<span class="range-chip">[<span id="low">1</span>, <span id="high">2029</span>]</span></div>
 
             <div class="input-wrap">
                 <label>请猜数字：</label>
@@ -71,7 +87,7 @@
                 <button class="btn-sm" onclick="showStory()">📖 游戏叙事</button>
             </div>
 
-            <div style="margin-top:12px">操作日志：</div>
+            <div class="log-title">📝 工作日志记录</div>
             <div class="log" id="logBox"></div>
 
             <div class="question-box">
@@ -94,7 +110,8 @@
                 </span>
                 <button class="btn-danger" onclick="resetGame()">🔄 重置游戏</button>
             </div>
-            <div style="font-size:12px;color:#888;margin-bottom:6px">表格列顺序：学号 / 姓名 / 专业；猜中后点击名单条目，在左侧操作日志区公布中奖同学。</div>
+            <div class="attendance-stats" id="attendanceStats">应到 0 人｜🟡请假 0｜🔴缺勤 0｜✅实到 0</div>
+            <div style="font-size:12px;color:#888;margin-bottom:6px">表格列顺序：学号 / 姓名 / 专业，可选第 4 列填状态（请假/缺勤）；点右侧按钮标记状态、再点取消；猜中后点击名单条目公布中奖同学。</div>
             <div class="student-list" id="studentListBox"></div>
         </div>
 
@@ -102,6 +119,26 @@
             <h2>✅全部数字挑战完成！各组汇总</h2>
             <div id="finalGroups"></div>
             <p style="margin-top:12px;font-size:16px">课堂讨论：数字人文中，人、地、天如何构成知识网络？</p>
+        </div>
+
+        <!-- 数据保存与导出 -->
+        <div class="card data-card">
+            <h2>💾 数据保存与导出</h2>
+            <div class="save-status" id="saveStatus">正在检查本机存档...</div>
+            <div class="btn-group">
+                <button class="btn-sm" onclick="saveGame()">💾 立即保存</button>
+                <button class="btn-sm" onclick="restoreFromLocal()">📂 恢复存档</button>
+                <button class="btn-danger" onclick="clearSave()">🗑 清空存档</button>
+            </div>
+            <div class="btn-group">
+                <button class="btn-export" onclick="exportRecordsCsv()">⬇ 课堂记录 CSV</button>
+                <button class="btn-export" onclick="exportAttendanceCsv()">⬇ 考勤名单 CSV</button>
+                <button class="btn-export" onclick="exportStoryTxt()">⬇ 游戏叙事 TXT</button>
+                <button class="btn-export" onclick="exportSaveJson()">⬇ 完整存档 JSON</button>
+                <button class="btn-export" onclick="document.getElementById('saveFileInput').click()">📥 导入存档 JSON</button>
+                <input id="saveFileInput" type="file" accept=".json,application/json" style="display:none" onchange="importSaveJson(this)">
+            </div>
+            <div class="data-tip">自动保存：每次报数、标记考勤、提交回答后都会写入本机浏览器（localStorage），刷新页面不丢。数据只存在本机、不上传；导出的文件含学生名单，请勿上传到公开仓库。若双击打开时浏览器禁止本机存储，请改用「完整存档 JSON」导出 / 导入。</div>
         </div>
     </div>
 
@@ -274,32 +311,100 @@ let rangeHigh = 2029; // 报数范围上限
 let low = rangeLow;
 let high = rangeHigh;
 let studentCounter = 1;
-let log = "";
+let logLines = [];          // 工作日志记录（保留最近 MAX_LOG_LINES 条）
+const MAX_LOG_LINES = 30;
 //猜中进度与换题限制
 let totalGuessed = 0;      // 已猜中的数字总数（跨组累计）
 let currentHitIndex = 0;   // 最近一次猜中是第几个数字
 let hitPending = false;    // 是否处于“刚猜中、待公布中奖同学”状态
-let passCount = 0;         // 本轮已 PASS 换题次数
+let passCount = 0;         // 本轮已 PASS / 大冒险 换题次数
 const MAX_PASS = 2;        // 猜中同学最多换题两次
+let inputLocked = false;   // 猜中后 1.2 秒过渡期，防止连点重复计数
 //叙事记录：每条 {group,number,student,content,answer}
 let hitRecords = [];
 let currentRecord = null;
 
-//渲染学生名单
+//归一化导入表格里的考勤状态（第 4 列）
+function normalizeStatus(v){
+    const t = String(v ?? "").trim();
+    if(/请假|事假|病假|leave/i.test(t)) return "leave";
+    if(/缺勤|旷课|未到|absent/i.test(t)) return "absent";
+    return "";
+}
+
+//渲染学生名单（含请假 / 缺勤状态标记）
 function renderStudentList(){
     const box = document.getElementById("studentListBox");
     box.innerHTML = "";
-    studentData.forEach(s=>{
+    studentData.forEach((s,i)=>{
         const div = document.createElement("div");
         div.className = "student-item";
-        div.innerText = `${s.sid}｜${s.name}｜${s.major}`;
-        // 点击名单条目：猜中时高亮该同学并在日志区公布“猜中第XX/XX个数字”
+        if(s.status === "leave")  div.classList.add("status-leave");
+        if(s.status === "absent") div.classList.add("status-absent");
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "stu-name";
+        nameSpan.innerText = `${s.sid}｜${s.name}｜${s.major}`;
+        div.appendChild(nameSpan);
+
+        const btns = document.createElement("span");
+        btns.className = "stu-btns";
+        [["leave","请假"],["absent","缺勤"]].forEach(([key,label])=>{
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "stu-btn" + (s.status===key ? (key==="leave" ? " active-leave" : " active-absent") : "");
+            b.textContent = label;
+            b.title = `标记 / 取消「${label}」`;
+            // 阻止冒泡，避免误触发“公布中奖同学”
+            b.onclick = function(e){
+                e.stopPropagation();
+                setStudentStatus(i, key);
+            };
+            btns.appendChild(b);
+        });
+        div.appendChild(btns);
+
+        // 点击名单条目：猜中时高亮该同学并在日志区公布中奖同学
         div.onclick = function(){
             highlightStudent(s.name);
             announceWinner(s.name);
         };
         box.appendChild(div);
-    })
+    });
+    updateAttendanceStats();
+}
+
+//只刷新单行的状态样式，避免重建名单导致“中奖高亮”丢失
+function syncStudentRow(index){
+    const row = document.querySelectorAll("#studentListBox .student-item")[index];
+    if(!row) return;
+    const st = studentData[index].status;
+    row.classList.toggle("status-leave", st==="leave");
+    row.classList.toggle("status-absent", st==="absent");
+    row.querySelectorAll(".stu-btn").forEach((b,i)=>{
+        const key = i===0 ? "leave" : "absent";
+        b.classList.toggle(key==="leave" ? "active-leave" : "active-absent", st===key);
+    });
+}
+
+//切换考勤状态：同一学生只保留一种状态，再点一次取消
+function setStudentStatus(index, status){
+    const s = studentData[index];
+    if(!s) return;
+    s.status = (s.status === status) ? "" : status;
+    syncStudentRow(index);
+    updateAttendanceStats();
+    const label = s.status === "leave" ? "请假" : (s.status === "absent" ? "缺勤" : "正常");
+    addLog(`📌考勤标记：${s.name} → ${label}`);
+}
+
+//名单顶部的应到 / 请假 / 缺勤 / 实到统计
+function updateAttendanceStats(){
+    const leave  = studentData.filter(s=>s.status==="leave").length;
+    const absent = studentData.filter(s=>s.status==="absent").length;
+    const total  = studentData.length;
+    const el = document.getElementById("attendanceStats");
+    if(el) el.textContent = `应到 ${total} 人｜🟡请假 ${leave}｜🔴缺勤 ${absent}｜✅实到 ${total-leave-absent}`;
 }
 
 //导入学生名单：支持 xlsx/xls（SheetJS）与 csv（内置解析）
@@ -326,18 +431,40 @@ function importStudents(input){
     input.value = "";
 }
 
+//解析单行 CSV：支持双引号包裹的字段（字段内含逗号、转义引号 "" 不再错列）
+function parseCsvLine(line){
+    const out = [];
+    let cur = "", inQuote = false;
+    for(let i=0;i<line.length;i++){
+        const c = line[i];
+        if(c === '"'){
+            if(inQuote && line[i+1] === '"'){ cur += '"'; i++; }
+            else inQuote = !inQuote;
+        }else if((c === "," || c === "，" || c === "\t") && !inQuote){
+            out.push(cur.trim()); cur = "";
+        }else{
+            cur += c;
+        }
+    }
+    out.push(cur.trim());
+    return out;
+}
 function parseCsvText(text){
-    return text.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(/[，,\t]/).map(c=>c.trim()));
+    return text.split(/\r?\n/).filter(l=>l.trim()).map(parseCsvLine);
 }
 
-//把表格行写入学生名单：列顺序为 学号/姓名/专业，自动跳过含“姓名”的表头行
+//把表格行写入学生名单：列顺序 学号/姓名/专业，可选第 4 列 状态（请假/缺勤）；自动跳过含“姓名”的表头行
 function applyImportedRows(rows){
     const body = rows.filter(r=>r.some(c=>String(c).trim()))
                      .filter((r,i)=>!(i===0 && r.join("").includes("姓名")));
-    const imported = body.map(r=>({sid:String(r[0]??""), name:String(r[1]??r[0]??""), major:String(r[2]??"")}))
-                         .filter(s=>s.name);
+    const imported = body.map(r=>({
+        sid:String(r[0]??""),
+        name:String(r[1]??r[0]??""),
+        major:String(r[2]??""),
+        status:normalizeStatus(r[3])
+    })).filter(s=>s.name);
     if(!imported.length){
-        alert("未解析到学生姓名，请检查表格列顺序（学号/姓名/专业）");
+        alert("未解析到学生姓名，请检查表格列顺序（学号/姓名/专业，可选第4列状态）");
         return;
     }
     studentData = imported;
@@ -345,12 +472,14 @@ function applyImportedRows(rows){
     addLog(`📥已导入学生名单：共 ${imported.length} 人`);
 }
 
-//高亮某位学生
+//高亮某位学生：按「学号｜姓名｜专业」的第二段精确比较，避免学号/专业里含姓名造成误高亮
 function highlightStudent(name){
     const items = document.querySelectorAll(".student-item");
     items.forEach(el=>{
         el.classList.remove("highlight");
-        if(el.innerText.includes(name)){
+        const label = el.querySelector(".stu-name");
+        const parts = label ? label.innerText.split("｜") : [];
+        if((parts[1] || parts[0] || "") === name){
             el.classList.add("highlight");
             el.scrollIntoView({behavior:"smooth",block:"nearest"});
         }
@@ -370,7 +499,10 @@ function nextTarget(){
     if(targetList.length ===0){
         batchIdx++;
         if(batchIdx >= batches.length){
-            addLog("🏁本轮游戏结束");
+            // 全部数字猜完：展示汇总面板（先设 display 再写日志，保证存档里也记录为已显示）
+            renderFinalPanel();
+            document.getElementById("finalPanel").style.display = "block";
+            addLog("🏁本轮游戏结束｜全部数字已猜完，下方已展示各组汇总");
             return;
         }
         // 猜中时区间已重置为预设总区间，进入下一组直接沿用即可
@@ -396,16 +528,28 @@ function updateRangeUi(){
     if(highEl) highEl.textContent = high;
     document.getElementById("studentIndex").textContent = studentCounter;
 }
+//工作日志记录：保留最近 MAX_LOG_LINES 条，最新一条在底部并自动滚动
 function addLog(s){
-    // 日志区只保留并显示最新一条内容，无需拖动滚动条
-    log = s;
-    document.getElementById("logBox").textContent = log;
+    logLines.push(s);
+    if(logLines.length > MAX_LOG_LINES) logLines.shift();
+    renderLog();
+    saveGame();   // 每次状态变化自动写入本机存档
+}
+function renderLog(){
+    const box = document.getElementById("logBox");
+    box.textContent = logLines.join("\n");
+    box.scrollTop = box.scrollHeight;
 }
 
 //猜中后点击名单条目：在日志区公布中奖同学及猜中进度
 function announceWinner(name){
     if(!hitPending){
         addLog("请先猜中数字，再点击名单中猜中的同学姓名");
+        return;
+    }
+    // 防止一轮里反复点不同学生，把中奖归属覆盖掉
+    if(currentRecord && currentRecord.student){
+        addLog(`本轮中奖同学已公布：${currentRecord.student}，请继续下一位报数`);
         return;
     }
     const total = batches.reduce((sum,b)=>sum+b.nums.length,0);
@@ -437,12 +581,22 @@ function passQuestion(){
     addLog(`🔄PASS ${passCount}/${MAX_PASS} 换题：${q}`);
 }
 
+//大冒险：与 PASS 一样，仅猜中后可用，并统一计入最多 2 次换题
 function getRandomDare(){
-    const idx = Math.floor(Math.random()*dareList.length);
-    const q = "🎲大冒险："+dareList[idx];
-    if(currentRecord) currentRecord.content = q;
-    addLog(`${q}`);
-    document.getElementById("questionText").innerText = q;
+    if(!hitPending){
+        addLog("请先猜中数字，猜中后才可选择大冒险");
+        return;
+    }
+    if(passCount >= MAX_PASS){
+        addLog(`该同学最多只能换题两次（含大冒险），已用完`);
+        return;
+    }
+    passCount++;
+    const q = dareList[Math.floor(Math.random()*dareList.length)];
+    const text = "🎲大冒险："+q;
+    if(currentRecord) currentRecord.content = text;
+    document.getElementById("questionText").innerText = text;
+    addLog(`🎲大冒险 ${passCount}/${MAX_PASS}：${q}`);
 }
 
 // ===== 自定义预设组别 =====
@@ -502,17 +656,14 @@ function showStory(){
         alert(`还有数字未猜完（已完成 ${hitRecords.length}/${total}），请全部猜完后再生成叙事`);
         return;
     }
-    const lines = hitRecords.map((r,i)=>{
-        const content = r.content ? r.content : "（无题目）";
-        const answer = r.answer ? `｜回答：${r.answer}` : "";
-        return `${i+1}. ${r.group}｜数字${r.number}｜${r.student||"（未公布）"}｜${content}${answer}`;
-    });
-    addLog("📖 游戏叙事：\n"+lines.join("\n"));
+    addLog("📖 游戏叙事：\n"+buildStoryText());
 }
 
-//解析预设数字文本（支持中英文逗号、空格分隔）
+//解析预设数字文本（支持中英文逗号、空格分隔；只接受纯整数，不再静默吞掉 12abc / 3.7）
 function parseNums(text){
-    return text.split(/[，,\s]+/).map(s=>parseInt(s,10)).filter(n=>!isNaN(n));
+    return String(text).split(/[，,\s]+/).filter(Boolean)
+                 .map(s=>/^\d+$/.test(s) ? Number(s) : NaN)
+                 .filter(n=>!isNaN(n));
 }
 
 function openModal(id){ document.getElementById(id).classList.add("show"); }
@@ -520,9 +671,14 @@ function closeModals(){ document.querySelectorAll(".modal-mask").forEach(m=>m.cl
 
 //弹窗①提交：保存报数范围，并进入预设数字弹窗
 function submitRange(){
-    const lo = parseInt(document.getElementById("rangeLowInput").value.trim(),10);
-    const hi = parseInt(document.getElementById("rangeHighInput").value.trim(),10);
-    if(isNaN(lo)||isNaN(hi)||lo<1||lo>=hi){
+    const loRaw = document.getElementById("rangeLowInput").value.trim();
+    const hiRaw = document.getElementById("rangeHighInput").value.trim();
+    if(!/^\d+$/.test(loRaw) || !/^\d+$/.test(hiRaw)){
+        alert("报数范围请填正整数，不要带字母、小数或其他字符");
+        return;
+    }
+    const lo = Number(loRaw), hi = Number(hiRaw);
+    if(lo<1||lo>=hi){
         alert("请输入有效范围：下限需为正整数且小于上限");
         return;
     }
@@ -530,11 +686,19 @@ function submitRange(){
     rangeHigh = hi;
     closeModals();
     openModal("presetModal");
+    saveGame();   // 该动作不写日志，单独保存一次
 }
 
 //弹窗②提交：保存三组预设数字并开始新一局
 function submitPresets(){
     syncPresetRows();
+    // 拒绝被 parseInt 静默吞掉的脏数据（12abc、3.7 等），明确提示
+    const badTokens = presetRows.flatMap(r=>String(r.nums).split(/[，,\s]+/).filter(Boolean))
+                                .filter(t=>!/^\d+$/.test(t));
+    if(badTokens.length){
+        alert(`预设数字里有无效内容：${badTokens.slice(0,3).join("、")}；请只填整数`);
+        return;
+    }
     const groups = presetRows.map(r=>({name:r.name, nums:parseNums(r.nums)}));
     if(groups.some(g=>g.nums.length===0)){
         alert("每组至少填写一个有效数字");
@@ -551,22 +715,41 @@ function submitPresets(){
     startFreshGame();
 }
 
-//按当前预设动态生成最终汇总
+//按当前预设动态生成最终汇总（用 textContent，避免组名被当成 HTML 解析）
 function renderFinalPanel(){
-    document.getElementById("finalGroups").innerHTML = batches.map((b,i)=>
-        `<div class="group-item">${b.name||("第"+(i+1)+"组")}：${b.nums.join("，")}</div>`
-    ).join("");
+    const box = document.getElementById("finalGroups");
+    box.innerHTML = "";
+    batches.forEach((b,i)=>{
+        const div = document.createElement("div");
+        div.className = "group-item";
+        div.textContent = `${b.name||("第"+(i+1)+"组")}：${b.nums.join("，")}`;
+        box.appendChild(div);
+    });
 }
 
 function submitUserGuess(){
+    // 本局已结束（组序号越界且待猜列表为空）时不再接受报数
+    if(batchIdx >= batches.length && targetList.length === 0){
+        addLog("🏁本局已结束，请点「🔄 重置游戏」开始新一局");
+        return;
+    }
+    // 猜中后 1.2 秒过渡期，防止连点造成重复计数 / 重复抽题
+    if(inputLocked){
+        addLog("⏳正在进入下一个数字，请稍候…");
+        return;
+    }
     // 猜中数字的同学必须先回答问题并提交，才可继续抽奖
     if(currentRecord && !currentRecord.answer){
         alert("请输入问题答案后继续抽奖");
         return;
     }
     const val = document.getElementById("userGuessInput").value.trim();
-    const num = parseInt(val,10);
-    if(isNaN(num) || num<rangeLow || num>rangeHigh){
+    if(!/^\d+$/.test(val)){
+        alert(`请输入${rangeLow}‑${rangeHigh}之间的整数`);
+        return;
+    }
+    const num = Number(val);
+    if(num<rangeLow || num>rangeHigh){
         alert(`请输入${rangeLow}‑${rangeHigh}之间的有效数字`);
         return;
     }
@@ -584,6 +767,7 @@ function submitUserGuess(){
         msg += `；猜大了，答案更小。更新范围：[${low}, ${high}]`;
         studentCounter++;
     }else{
+        inputLocked = true;   // 锁住输入，等下面 setTimeout 完成过渡
         totalGuessed++;
         currentHitIndex = totalGuessed;
         hitPending = true;
@@ -607,19 +791,11 @@ function submitUserGuess(){
             studentCounter++;
             nextTarget();
             updateRangeUi();
+            inputLocked = false;
         },1200);
     }
     addLog(msg);
     updateRangeUi();
-}
-
-    function setStudentStatus(index, status){
-    const s = studentData[index];
-    if(!s) return;
-    s.status = (s.status === status) ? "" : status;  // 再点一次取消
-    syncStudentRow(index);
-    updateAttendanceStats();
-    addLog(`📌考勤标记：${s.name} → 正常/请假/缺勤`);
 }
 
 //点击“重置全部游戏”：先弹窗设置报数范围
@@ -636,11 +812,12 @@ function startFreshGame(){
     batchIdx = 0;
     studentCounter =1;
     low=rangeLow;high=rangeHigh;
-    log = "";
+    logLines = [];
     totalGuessed = 0;
     currentHitIndex = 0;
     hitPending = false;
     passCount = 0;
+    inputLocked = false;
     hitRecords = [];
     currentRecord = null;
     document.getElementById("answerInput").value="";
@@ -653,12 +830,219 @@ function startFreshGame(){
     updateRangeUi();
 }
 
-window.onload = function(){
+// ===== 数据保存与导出 =====
+const SAVE_KEY = "icebreaker_save_v1";
+const STATUS_TEXT = {"":"正常", leave:"请假", absent:"缺勤"};
+
+function pad2(n){ return String(n).padStart(2,"0"); }
+function formatTime(d){
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+function fileStamp(){
+    const d = new Date();
+    return `${d.getFullYear()}${pad2(d.getMonth()+1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+}
+function updateSaveStatus(text){
+    const el = document.getElementById("saveStatus");
+    if(el) el.textContent = text;
+}
+
+//汇总当前全部状态为一个可序列化对象
+function buildSaveData(){
+    return {
+        version: 1,
+        savedAt: formatTime(new Date()),
+        batches, studentData, presetRows,
+        rangeLow, rangeHigh, low, high,
+        batchIdx, targetList, currentTarget,
+        studentCounter, totalGuessed, currentHitIndex,
+        hitPending, passCount, hitRecords, currentRecord,
+        logLines,
+        questionText: document.getElementById("questionText").textContent,
+        finalPanelDisplay: document.getElementById("finalPanel").style.display
+    };
+}
+
+//自动 / 手动保存：写入本机 localStorage（不联网、不上传）
+function saveGame(){
+    try{
+        localStorage.setItem(SAVE_KEY, JSON.stringify(buildSaveData()));
+        updateSaveStatus(`💾 已保存到本机 ${formatTime(new Date())}`);
+    }catch(e){
+        updateSaveStatus(`⚠ 本机保存失败（${e.message}）。请改用「完整存档 JSON」导出文件保存。`);
+    }
+}
+
+//把存档对象写回运行时并重新渲染
+function applySaveData(d){
+    batches        = d.batches ?? batches;
+    studentData    = d.studentData ?? studentData;
+    presetRows     = d.presetRows ?? presetRows;
+    rangeLow       = d.rangeLow ?? rangeLow;
+    rangeHigh      = d.rangeHigh ?? rangeHigh;
+    low            = d.low ?? low;
+    high           = d.high ?? high;
+    batchIdx       = d.batchIdx ?? 0;
+    targetList     = d.targetList ?? [];
+    currentTarget  = d.currentTarget ?? null;
+    studentCounter = d.studentCounter ?? 1;
+    totalGuessed   = d.totalGuessed ?? 0;
+    currentHitIndex= d.currentHitIndex ?? 0;
+    hitPending     = d.hitPending ?? false;
+    passCount      = d.passCount ?? 0;
+    hitRecords     = d.hitRecords ?? [];
+    logLines       = d.logLines ?? [];
+    // currentRecord 必须指向 hitRecords 里的同一个对象，否则后续填写回答不会同步
+    currentRecord  = (d.currentRecord && hitRecords.length) ? hitRecords[hitRecords.length-1] : null;
+
     renderPresetRows();
     renderStudentList();
     renderFinalPanel();
-    initBatch();
+    renderLog();
+    document.getElementById("questionText").textContent = d.questionText ?? "等待猜中数字后...";
+    document.getElementById("finalPanel").style.display = d.finalPanelDisplay || "none";
     updateRangeUi();
+    updateSaveStatus(`📂 已载入存档（${d.savedAt || "时间未知"}）`);
+}
+
+//从本机 localStorage 恢复
+function loadGame(){
+    try{
+        const raw = localStorage.getItem(SAVE_KEY);
+        if(!raw) return false;
+        applySaveData(JSON.parse(raw));
+        return true;
+    }catch(e){
+        updateSaveStatus(`⚠ 存档读取失败：${e.message}`);
+        return false;
+    }
+}
+function restoreFromLocal(){
+    if(!confirm("用本机存档覆盖当前页面内容？未导出的当前改动会丢失。")) return;
+    if(!loadGame()) alert("本机还没有可用存档");
+}
+function clearSave(){
+    if(!confirm("清空本机存档？页面当前内容不会改变。")) return;
+    try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+    updateSaveStatus("🗑 本机存档已清空（页面内容保留）");
+}
+
+//通用下载（Blob + a[download]，纯前端、无外部依赖）
+function downloadFile(filename, content, mime){
+    const blob = new Blob([content], {type: mime || "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+//CSV 单元格转义：含逗号 / 引号 / 换行时用双引号包裹，并把 " 变成 ""
+function csvCell(v){
+    const s = String(v ?? "");
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+function toCsv(rows){
+    return "\ufeff" + rows.map(r=>r.map(csvCell).join(",")).join("\r\n");  // BOM 让 Excel 正确识别中文
+}
+
+//① 课堂记录 CSV：每条猜中记录一行
+function exportRecordsCsv(){
+    const head = ["序号","组别","数字","学生","考勤状态","题目/内容","回答"];
+    const rows = hitRecords.map((r,i)=>{
+        const stu = studentData.find(s=>s.name===r.student);
+        return [i+1, r.group, r.number, r.student||"（未公布）",
+                stu ? (STATUS_TEXT[stu.status||""]||"正常") : "—",
+                r.content||"（无题目）", r.answer||""];
+    });
+    downloadFile(`破冰游戏_课堂记录_${fileStamp()}.csv`, toCsv([head,...rows]), "text/csv;charset=utf-8");
+    updateSaveStatus(`⬇ 已导出课堂记录 CSV（${hitRecords.length} 条）`);
+}
+
+//② 考勤名单 CSV
+function exportAttendanceCsv(){
+    const head = ["学号","姓名","专业","考勤状态"];
+    const rows = studentData.map(s=>[s.sid, s.name, s.major, STATUS_TEXT[s.status||""]||"正常"]);
+    const leave  = studentData.filter(s=>s.status==="leave");
+    const absent = studentData.filter(s=>s.status==="absent");
+    const summary = ["汇总", `应到 ${studentData.length}`,
+                     `请假 ${leave.length}｜缺勤 ${absent.length}`,
+                     `实到 ${studentData.length-leave.length-absent.length}`];
+    downloadFile(`破冰游戏_考勤名单_${fileStamp()}.csv`, toCsv([head,...rows,summary]), "text/csv;charset=utf-8");
+    updateSaveStatus("⬇ 已导出考勤名单 CSV");
+}
+
+//③ 游戏叙事 TXT（含考勤汇总与工作日志）
+function buildStoryText(){
+    return hitRecords.map((r,i)=>{
+        const content = r.content ? r.content : "（无题目）";
+        const answer = r.answer ? `｜回答：${r.answer}` : "";
+        return `${i+1}. ${r.group}｜数字${r.number}｜${r.student||"（未公布）"}｜${content}${answer}`;
+    }).join("\n");
+}
+function exportStoryTxt(){
+    const leave  = studentData.filter(s=>s.status==="leave");
+    const absent = studentData.filter(s=>s.status==="absent");
+    const text = [
+        "开学第一课·破冰游戏 — 课堂记录",
+        `导出时间：${formatTime(new Date())}`,
+        `报数范围：[${rangeLow}, ${rangeHigh}]`,
+        `预设组别：${batches.map(b=>`${b.name}[${b.nums.join(",")}]`).join(" ")}`,
+        "",
+        "=== 游戏叙事 ===",
+        buildStoryText() || "（暂无猜中记录）",
+        "",
+        "=== 考勤汇总 ===",
+        `应到 ${studentData.length} 人｜请假 ${leave.length}｜缺勤 ${absent.length}｜实到 ${studentData.length-leave.length-absent.length}`,
+        `请假：${leave.map(s=>s.name).join("、")||"无"}`,
+        `缺勤：${absent.map(s=>s.name).join("、")||"无"}`,
+        "",
+        "=== 工作日志记录 ===",
+        logLines.join("\n") || "（暂无日志）"
+    ].join("\n");
+    downloadFile(`破冰游戏_游戏叙事_${fileStamp()}.txt`, text, "text/plain;charset=utf-8");
+    updateSaveStatus("⬇ 已导出游戏叙事 TXT");
+}
+
+//④ 完整存档 JSON（可再导入）
+function exportSaveJson(){
+    downloadFile(`破冰游戏_完整存档_${fileStamp()}.json`,
+                 JSON.stringify(buildSaveData(), null, 2), "application/json;charset=utf-8");
+    updateSaveStatus("⬇ 已导出完整存档 JSON");
+}
+function importSaveJson(input){
+    const file = input.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = e=>{
+        try{
+            const d = JSON.parse(e.target.result);
+            if(!d || d.version !== 1 || !Array.isArray(d.studentData)){
+                throw new Error("不是本游戏导出的存档文件");
+            }
+            applySaveData(d);
+            saveGame();
+            updateSaveStatus(`📥 已从文件导入存档：${file.name}`);
+        }catch(err){
+            alert("存档导入失败：" + err.message);
+        }
+    };
+    reader.readAsText(file, "utf-8");
+    input.value = "";
+}
+
+window.onload = function(){
+    const restored = loadGame();   // 有存档就恢复，不再重新开局
+    if(!restored){
+        renderPresetRows();
+        renderStudentList();
+        renderFinalPanel();
+        initBatch();
+        updateRangeUi();
+        updateSaveStatus("🆕 新一局，暂无存档；每次操作会自动保存到本机");
+    }
 }
 </script>
 </body>
